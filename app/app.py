@@ -37,6 +37,12 @@ def home():
 @app.route("/usuarios", methods=["POST"])
 def criar_usuario():
     dados = request.get_json()
+
+    if not dados or "nome" not in dados:
+        return jsonify({
+            "erro": "Campo nome e obrigatorio"
+        }), 400
+
     nome = dados["nome"]
 
     conn = psycopg2.connect(
@@ -63,7 +69,6 @@ def criar_usuario():
         "nome": nome
     }), 201
 
-
 # DELETE - Remover usuario
 @app.route("/usuarios/<int:id>", methods=["DELETE"])
 def deletar_usuario(id):
@@ -80,6 +85,16 @@ def deletar_usuario(id):
         "DELETE FROM usuarios WHERE id = %s;",
         (id,)
     )
+
+    if cur.rowcount == 0:
+        conn.rollback()
+
+        cur.close()
+        conn.close()
+
+        return jsonify({
+            "erro": "Usuario nao encontrado"
+        }), 404
 
     conn.commit()
 
@@ -111,6 +126,16 @@ def atualizar_usuario(id):
         (dados["nome"], id)
     )
 
+    if cur.rowcount == 0:
+        conn.rollback()
+
+        cur.close()
+        conn.close()
+
+        return jsonify({
+            "erro": "Usuario nao encontrado"
+        }), 404
+
     conn.commit()
 
     cur.close()
@@ -121,8 +146,9 @@ def atualizar_usuario(id):
         "id": id,
         "nome": dados["nome"]
     }), 200
-
-
+    
+    
+    
 # HEALTH
 @app.route("/health")
 def health():
